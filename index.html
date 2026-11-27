@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicle Bay</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Vehicle Bay</h1>
+    <p>Register your car, book a wash, and follow it until it’s ready.</p>
+  </header>
+
+  <!-- Logged out -->
+  <div id="auth">
+    <div class="choices" id="choices">
+      <button type="button" class="opt" data-act="auth-open" data-id="login">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg></span>
+        <span class="lbl">Login</span>
+      </button>
+      <button type="button" class="opt" data-act="auth-open" data-id="register">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-3l2-5h10l2 5v3M3 15h14M3 15v2h3v-2M14 15v2h3v-2"/><circle cx="7" cy="12.5" r=".6"/><circle cx="13" cy="12.5" r=".6"/><path d="M20 4v6M17 7h6"/></svg></span>
+        <span class="lbl">Register</span>
+      </button>
+      <button type="button" class="opt" data-act="auth-open" data-id="guest">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M4.5 10.5l5.5 1M19.5 10.5l-5.5 1M12 14v6"/></svg></span>
+        <span class="lbl">Guest</span>
+      </button>
+    </div>
+    <section class="panel" id="panel-login" hidden>
+      <div class="panel-top"><h2>Log in</h2><button type="button" class="ghost small" data-act="auth-back">Back</button></div>
+      <form id="login-form" novalidate>
+        <label for="code">Login code</label>
+        <input type="text" id="code" maxlength="18" autocomplete="off" placeholder="GR 1234-21 VB">
+        <p class="hint">Your plate number followed by VB.</p>
+        <div class="msg" id="login-msg" role="status" aria-live="polite"></div>
+        <button type="submit">Log in</button>
+      </form>
+    </section>
+    <section class="panel" id="panel-register" hidden>
+      <div class="panel-top"><h2>Register your car</h2><button type="button" class="ghost small" data-act="auth-back">Back</button></div>
+      <form id="reg-form" novalidate>
+        <label for="plate">Plate number</label>
+        <input type="text" id="plate" maxlength="14" autocomplete="off" placeholder="GR 1234-21">
+        <label for="vtype">Vehicle type</label>
+        <select id="vtype"></select>
+        <label for="rcolour">Vehicle colour</label>
+        <input type="text" id="rcolour" maxlength="30" autocomplete="off" placeholder="e.g. Silver">
+        <label for="rcontact">Phone number or email (optional)</label>
+        <input type="text" id="rcontact" maxlength="60" autocomplete="off" placeholder="024 123 4567 or you@example.com">
+        <p class="hint">We’ll use this to tell you when your wash moves to the next stage.</p>
+        <p class="hint">After registering, your login code is your plate number plus VB.</p>
+        <div class="msg" id="reg-msg" role="status" aria-live="polite"></div>
+        <button type="submit">Register car</button>
+      </form>
+    </section>
+    <section class="panel" id="panel-guest" hidden>
+      <div class="panel-top"><h2>Guest</h2><button type="button" class="ghost small" data-act="auth-back">Back</button></div>
+      <p class="hint" style="margin:0 0 4px">Washing a car you don’t own, like one you’re just driving? Continue as a guest. This is a one-time wash. Your details are not saved and a guest wash doesn’t count towards a voucher.</p>
+      <form id="guest-form" novalidate>
+        <div class="guest-row">
+          <div>
+            <label for="gplate">Plate number</label>
+            <input type="text" id="gplate" maxlength="14" autocomplete="off" placeholder="GR 1234-21">
+          </div>
+          <div>
+            <label for="gtype">Vehicle type</label>
+            <select id="gtype"></select>
+          </div>
+          <div>
+            <label for="gcolour">Vehicle colour</label>
+            <input type="text" id="gcolour" maxlength="30" autocomplete="off" placeholder="e.g. Silver">
+          </div>
+        </div>
+        <div class="msg" id="guest-msg" role="status" aria-live="polite"></div>
+        <button type="submit" class="ghost">Continue as guest</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Logged in -->
+  <div id="app" hidden>
+    <section class="me">
+      <div class="me-top">
+        <span class="plate" id="me-plate"></span>
+        <span id="me-type"></span>
+        <button class="ghost small sp" data-act="logout" id="logout-btn">Log out</button>
+      </div>
+      <p class="meta" id="code-p">Login code: <b id="me-code"></b></p>
+      <p class="meta" id="contact-p"><span id="contact-text"></span> <button type="button" class="ghost small" data-act="contact-edit" id="contact-edit">Change</button></p>
+      <form id="contact-form" hidden novalidate>
+        <label for="contact-input">Phone number or email for updates</label>
+        <input type="text" id="contact-input" maxlength="60" autocomplete="off" placeholder="024 123 4567 or you@example.com">
+        <div class="acts" style="margin-top:8px">
+          <button type="submit" class="small">Save</button>
+          <button type="button" class="ghost small" data-act="contact-cancel">Cancel</button>
+        </div>
+        <div class="msg" id="contact-msg" role="status" aria-live="polite"></div>
+      </form>
+      <p class="guest-note" id="guest-note" hidden><b>Guest wash.</b> Your details are not saved and this wash won’t count towards a voucher. Download your bill before you leave, because it can’t be reopened once you end the guest session or close this page.</p>
+    </section>
+
+    <div class="grid">
+      <section>
+        <h2>Request a wash</h2>
+        <form id="wash-form" novalidate>
+          <div id="prefs-bar">
+            <div class="prefs-row">
+              <button type="button" class="ghost small" data-act="pref-load" id="pref-load">Load my preferences</button>
+              <button type="button" class="ghost small" data-act="pref-save" id="pref-save">Save as my preferences</button>
+              <button type="button" class="ghost small" data-act="pref-clear" id="pref-clear">Clear preferences</button>
+            </div>
+            <div class="msg" id="pref-msg" role="status" aria-live="polite"></div>
+          </div>
+          <fieldset>
+            <legend>Service</legend>
+            <div id="services"></div>
+            <div class="custom" id="custom-box" hidden>
+              <p class="hint">Tick any combination.</p>
+              <div id="parts"></div>
+            </div>
+          </fieldset>
+
+          <label for="colour">Vehicle colour</label>
+          <input type="text" id="colour" maxlength="30" autocomplete="off" placeholder="e.g. Silver">
+
+          <label for="note">Note for the washer (optional)</label>
+          <textarea id="note" maxlength="200" placeholder="e.g. Scratch on the rear bumper, please go gently."></textarea>
+
+          <label for="pay">How will you pay?</label>
+          <select id="pay">
+            <option value="">Choose payment</option>
+            <option value="cash">Cash at bay</option>
+            <option value="momo">Mobile Money</option>
+          </select>
+
+          <div class="preview" aria-live="polite">
+            <h3>Your selection</h3>
+            <div id="preview"></div>
+          </div>
+
+          <div class="total"><span>Total</span><b id="total">GH₵ 0</b></div>
+          <div class="msg" id="wash-msg" role="status" aria-live="polite"></div>
+          <button type="submit">Request wash</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Your washes</h2>
+        <div class="msg" id="notify-msg" role="status" aria-live="polite"></div>
+        <div id="requests"></div>
+      </section>
+    </div>
+
+    <section class="bill-sec" id="bill-sec" hidden>
+      <div class="bill-head">
+        <h2>Your bill</h2>
+        <button type="button" data-act="print-bill">Print Bill</button>
+        <button type="button" class="ghost" data-act="close-bill">Close</button>
+      </div>
+      <p class="hint">Your cash bill is ready. Tap Print Bill to download it as a PDF.</p>
+      <div class="msg" id="bill-msg" role="status" aria-live="polite"></div>
+      <div class="bill" id="bill"></div>
+    </section>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
